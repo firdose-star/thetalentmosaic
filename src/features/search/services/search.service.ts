@@ -75,7 +75,7 @@ export const searchService = {
       {
         category: "Roles",
         // Approved roles from the job feed, searched on the server.
-        results: (await opportunitiesService.list(role, { q: query.trim() }).catch(() => ({ roles: [] }))).roles.map((r) => ({
+        results: (await opportunitiesService.list({ q: query.trim() }).catch(() => ({ roles: [] }))).roles.map((r) => ({
           id: r.id,
           title: r.title,
           subtitle: `${r.company.name} · ${r.location.city ?? r.location.raw ?? "Location not stated"}`,

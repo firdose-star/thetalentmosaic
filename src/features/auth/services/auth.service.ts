@@ -5,10 +5,10 @@
 import { api } from "@/lib/api/client";
 import { ENDPOINTS } from "@/lib/api/endpoints";
 import type { AuthSession, CurrentUser } from "@/types/models";
-import type { ForgotPasswordInput, LoginInput, ResetPasswordInput } from "../schemas";
+import type { ChangePasswordInput, LoginInput, SetupPasswordInput } from "../schemas";
 
 export const authService = {
-  /** The backend also sets the httpOnly refresh cookie on this response. */
+  /** The server also sets the httpOnly refresh cookie on this response. */
   login: (input: LoginInput) =>
     api.post<AuthSession>(ENDPOINTS.auth.login, input, { skipAuth: true }),
 
@@ -16,11 +16,18 @@ export const authService = {
 
   me: () => api.get<CurrentUser>(ENDPOINTS.auth.me),
 
-  forgotPassword: (input: ForgotPasswordInput) =>
-    api.post<{ sent: boolean }>(ENDPOINTS.auth.forgotPassword, input, {
-      skipAuth: true,
-    }),
+  /** Who a setup / reset link belongs to — 404 when it has expired or been used. */
+  checkSetupLink: (token: string) =>
+    api.get<{ name: string; email: string; hasPassword: boolean }>(
+      `${ENDPOINTS.auth.setupPassword}?token=${encodeURIComponent(token)}`,
+      { skipAuth: true },
+    ),
 
-  resetPassword: (input: ResetPasswordInput) =>
-    api.post<void>(ENDPOINTS.auth.resetPassword, input, { skipAuth: true }),
+  /** Sets the password and signs this browser in. */
+  setupPassword: (input: SetupPasswordInput) =>
+    api.post<AuthSession>(ENDPOINTS.auth.setupPassword, input, { skipAuth: true }),
+
+  /** Signs every other session out; this browser gets a fresh one. */
+  changePassword: (input: ChangePasswordInput) =>
+    api.post<AuthSession>(ENDPOINTS.auth.changePassword, input),
 };

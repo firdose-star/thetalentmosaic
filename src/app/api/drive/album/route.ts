@@ -6,7 +6,8 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 
-import { badRequest, serverError } from "@/app/api/_lib/api-response";
+import { badRequest, serverError, unauthorized } from "@/app/api/_lib/api-response";
+import { getCaller, isMember } from "@/app/api/_lib/session";
 import { isDriveId, parseDriveUrl } from "@/lib/drive";
 import { buildAlbum } from "@/lib/drive/album";
 
@@ -16,6 +17,7 @@ const driveLink = (value: string | null) =>
   value && /^https:\/\/drive\.google\.com\//.test(value) && parseDriveUrl(value) ? value : null;
 
 export async function GET(request: NextRequest) {
+  if (!isMember(await getCaller(request))) return unauthorized();
   const query = request.nextUrl.searchParams;
   const moments = driveLink(query.get("moments"));
   const photos = driveLink(query.get("photos"));

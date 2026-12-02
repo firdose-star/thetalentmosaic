@@ -92,6 +92,11 @@ export const queryKeys = {
     all: ["admin"] as const,
   },
 
+  /** Sign-in accounts (Admin → User Access). */
+  accounts: {
+    all: ["accounts"] as const,
+  },
+
   // ── Add one block per feature. Mirror the API resources. ──
 } as const;
 

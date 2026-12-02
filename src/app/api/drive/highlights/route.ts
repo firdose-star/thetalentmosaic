@@ -5,11 +5,11 @@
  * otherwise show, such as the Moments picture. Stored in git-ignored
  * data/event-highlights.json and data/event-hidden.json.
  *
- * ⚠️ No session check until real auth is switched on; then admins only.
  */
 import { z } from "zod";
 
-import { badRequest, ok } from "@/app/api/_lib/api-response";
+import { badRequest, ok, unauthorized } from "@/app/api/_lib/api-response";
+import { getCaller, isAdmin } from "@/app/api/_lib/session";
 import { isDriveId } from "@/lib/drive";
 import { BEST_MAX, saveHidden, savePicks } from "@/lib/drive/album";
 
@@ -22,6 +22,7 @@ const bodySchema = z.object({
 });
 
 export async function PUT(request: Request) {
+  if (!isAdmin(await getCaller(request))) return unauthorized("Admins only");
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return badRequest("Invalid photos", body.error.issues);
   await savePicks(body.data.albumKey, body.data.ids);

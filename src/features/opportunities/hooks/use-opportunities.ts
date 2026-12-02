@@ -13,7 +13,7 @@ export function useRoles(filters: RoleFilters) {
   const role = useAuth().user?.role ?? "member";
   return useQuery({
     queryKey: queryKeys.opportunities.list(role, filters),
-    queryFn: () => opportunitiesService.list(role, filters),
+    queryFn: () => opportunitiesService.list(filters),
     placeholderData: keepPreviousData,
   });
 }
@@ -22,7 +22,7 @@ export function useRole(id: string) {
   const role = useAuth().user?.role ?? "member";
   return useQuery({
     queryKey: queryKeys.opportunities.detail(id, role),
-    queryFn: () => opportunitiesService.detail(role, id),
+    queryFn: () => opportunitiesService.detail(id),
   });
 }
 

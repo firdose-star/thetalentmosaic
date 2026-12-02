@@ -16,23 +16,15 @@ import { z } from "zod";
 const publicSchema = z.object({
   /** Origin of this Next app. Used for absolute URLs, metadataBase, OG images. */
   NEXT_PUBLIC_APP_URL: z.url().default("http://localhost:3000"),
-  /** Base URL of the backend REST API, including the version prefix. */
-  NEXT_PUBLIC_API_BASE_URL: z.url().default("http://localhost:4000/api/v1"),
+  /**
+   * Where the browser's API client sends requests. Defaults to this app's own
+   * Route Handlers ("/api" — same origin, so the session cookie is first-party).
+   * An absolute URL points it at a separate backend instead.
+   */
+  NEXT_PUBLIC_API_BASE_URL: z.union([z.url(), z.string().regex(/^\/[\w/-]*$/)]).default("/api"),
   /** Optional explicit Swagger/Redoc URL. Falls back to API base minus /api/v1. */
   NEXT_PUBLIC_API_DOCS_URL: z.url().optional(),
   NEXT_PUBLIC_APP_NAME: z.string().min(1).default("The Talent Mosaic"),
-  /**
-   * Master switch for the auth gate.
-   *
-   * `false` (the boilerplate default) leaves every route publicly reachable and
-   * signs you in as a preview user, so the whole UI is browsable before a
-   * backend exists. Set it to `true` the moment you have a real API — the gate
-   * code in `proxy.ts` and `<AuthGate>` is already written and wired.
-   */
-  NEXT_PUBLIC_AUTH_ENABLED: z
-    .enum(["true", "false"])
-    .default("false")
-    .transform((value) => value === "true"),
 });
 
 const parsedPublic = publicSchema.safeParse({
@@ -40,7 +32,6 @@ const parsedPublic = publicSchema.safeParse({
   NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
   NEXT_PUBLIC_API_DOCS_URL: process.env.NEXT_PUBLIC_API_DOCS_URL,
   NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
-  NEXT_PUBLIC_AUTH_ENABLED: process.env.NEXT_PUBLIC_AUTH_ENABLED,
 });
 
 if (!parsedPublic.success) {
@@ -82,6 +73,9 @@ const serverSchema = z.object({
   MONGODB_DB: z.string().min(1).optional(),
   MONGODB_POOL_MAX: z.coerce.number().default(10),
 
+  /** Signs the 15-minute access tokens. Secret, 32+ characters; unset → sign-in answers 503. */
+  AUTH_JWT_SECRET: z.string().min(32).optional(),
+
   /* ── Opportunities job feed ──────────────────────────────────────────────
    * ANTHROPIC_API_KEY and CRON_SECRET are secrets. Without the key, roles are
    * still collected but read by simple rules (flagged for the admin to check).
@@ -119,6 +113,7 @@ export function getServerEnv() {
     MONGODB_URI: process.env.MONGODB_URI,
     MONGODB_DB: process.env.MONGODB_DB,
     MONGODB_POOL_MAX: process.env.MONGODB_POOL_MAX,
+    AUTH_JWT_SECRET: process.env.AUTH_JWT_SECRET,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
     ROLES_EXTRACT_MODEL: process.env.ROLES_EXTRACT_MODEL,
     CRON_SECRET: process.env.CRON_SECRET,

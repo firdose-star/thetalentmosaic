@@ -23,6 +23,22 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
+    // A tab left open across a deploy asks for code files the new version no
+    // longer has. Reload once to pick up the new version instead of showing this.
+    const staleVersion = /ChunkLoadError|Loading chunk|Failed to load chunk|Failed to fetch dynamically imported module/i.test(
+      `${error.name} ${error.message}`,
+    );
+    try {
+      // At most once a minute, so a genuinely broken deploy can't loop.
+      const last = Number(sessionStorage.getItem("tm.reloaded-for-deploy") ?? 0);
+      if (staleVersion && Date.now() - last > 60_000) {
+        sessionStorage.setItem("tm.reloaded-for-deploy", String(Date.now()));
+        window.location.reload();
+        return;
+      }
+    } catch {
+      // Storage blocked — fall through to the error screen.
+    }
     logger.error("Unhandled route error", error, { digest: error.digest });
   }, [error]);
 

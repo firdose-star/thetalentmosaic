@@ -3,13 +3,6 @@
 /**
  * Client-side session gate for the `(app)` route group.
  *
- * ── Currently OFF ─────────────────────────────────────────────────────────
- * `NEXT_PUBLIC_AUTH_ENABLED` defaults to `false`, so this renders children
- * straight through and every route stays publicly reachable. That's what you
- * want while there is no backend to authenticate against. Flip the env var to
- * `true` and both this and `proxy.ts` start enforcing — no code changes.
- *
- * ── When ON ───────────────────────────────────────────────────────────────
  * `proxy.ts` already redirects anyone without a refresh cookie — that runs
  * before render and prevents the flash of a protected page. This is the second
  * layer: it waits for the silent refresh to settle, and if there is genuinely
@@ -23,7 +16,6 @@ import { useEffect, type ReactNode } from "react";
 
 import { LoadingState } from "@/components/shared/state-views";
 import { useAuth } from "@/hooks/use-auth";
-import { env } from "@/lib/config/env";
 import { REDIRECT_PARAM, ROUTES } from "@/lib/constants";
 
 export function AuthGate({ children }: { children: ReactNode }) {
@@ -31,9 +23,6 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
-  // Enforced in preview mode too: there, "signed in" means a role was picked
-  // on the login screen, so a signed-out visitor lands on login, not on an
-  // empty shell.
   useEffect(() => {
     if (isLoading || isAuthenticated) return;
     const next = encodeURIComponent(pathname);
@@ -43,11 +32,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (isLoading) {
     return (
       <div className="grid min-h-svh place-items-center">
-        <LoadingState
-          label={
-            env.NEXT_PUBLIC_AUTH_ENABLED ? "Restoring your session…" : "Loading…"
-          }
-        />
+        <LoadingState label="Restoring your session…" />
       </div>
     );
   }

@@ -5,13 +5,19 @@
  * failure throws, so the gate can show it and retry instead of quietly
  * rendering an empty dashboard.
  */
+import { api } from "@/lib/api/client";
+import { ENDPOINTS } from "@/lib/api/endpoints";
+import { isApiError } from "@/lib/api/http-error";
 import { applyCommunityImport, communitySource, communityStore, type CommunityImportPayload, type CommunitySource } from "@/lib/sample-data";
 
 export async function loadCommunityData(): Promise<CommunitySource & { members?: number }> {
-  const response = await fetch("/api/community/data", { cache: "no-store" });
-  if (response.status === 404) return { kind: "empty" };
-  if (!response.ok) throw new Error(`Could not load the community data (HTTP ${response.status}).`);
-  const data = (await response.json()) as CommunityImportPayload;
+  let data: CommunityImportPayload;
+  try {
+    data = await api.get<CommunityImportPayload>(ENDPOINTS.community.data, { cache: "no-store" });
+  } catch (error) {
+    if (isApiError(error) && error.isNotFound) return { kind: "empty" };
+    throw error;
+  }
   applyCommunityImport(data);
   return { ...communitySource, members: data.members.length };
 }

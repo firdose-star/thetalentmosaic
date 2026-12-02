@@ -16,6 +16,8 @@ export const ROUTES = {
 
   /** Canonical sign-in screen. `proxy.ts` and `<AuthGate>` both redirect here. */
   login: "/login",
+  /** One-time link to set or reset a password (made by an admin, shared by hand). */
+  setupPassword: "/setup-password",
 
   overview: "/overview",
   people: "/people",
@@ -42,6 +44,7 @@ export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];
 export const PUBLIC_ROUTES: readonly string[] = [
   ROUTES.home,
   ROUTES.login,
+  ROUTES.setupPassword,
 ] as const;
 
 /** Where a user lands after login, by role. */

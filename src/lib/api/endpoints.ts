@@ -1,47 +1,63 @@
 /**
- * Every backend path in one place. Services import from here — never inline a
- * path string, so a backend route rename is a single-file change.
+ * Every API path in one place. Services import from here — never inline a
+ * path string, so a route rename is a single-file change.
  *
- * Paths are relative to `NEXT_PUBLIC_API_BASE_URL` (which already includes /api/v1).
+ * Paths are relative to `NEXT_PUBLIC_API_BASE_URL` — "/api", this app's own
+ * Route Handlers, unless it points at a separate backend.
  */
 
 export const ENDPOINTS = {
-  health: "/healthz",
+  health: "/health",
 
   auth: {
     login: "/auth/login",
     logout: "/auth/logout",
     refresh: "/auth/refresh",
     me: "/auth/me",
-    forgotPassword: "/auth/forgot-password",
-    resetPassword: "/auth/reset-password",
+    /** The one-time setup / reset link: GET ?token= to check it, POST to set the password. */
+    setupPassword: "/auth/setup-password",
+    changePassword: "/auth/change-password",
   },
 
+  /** Admin: sign-in accounts. */
+  accounts: {
+    root: "/admin/users",
+    bulk: "/admin/users/bulk",
+    detail: (id: string) => `/admin/users/${id}`,
+    setupLink: (id: string) => `/admin/users/${id}/setup-link`,
+  },
+
+  /** The boilerplate's reference slice (src/features/users) — not wired to a route here. */
   users: {
     root: "/users",
     detail: (id: string) => `/users/${id}`,
     status: (id: string) => `/users/${id}/status`,
   },
-} as const;
 
-/**
- * This app's own Route Handlers (same origin — NOT under NEXT_PUBLIC_API_BASE_URL).
- * The Opportunities job feed lives here: MongoDB, collectors and the cron jobs.
- */
-export const APP_ENDPOINTS = {
+  community: {
+    data: "/community/data",
+  },
+
+  photos: {
+    album: "/drive/album",
+    highlights: "/drive/highlights",
+    upload: "/drive/upload",
+  },
+
   roles: {
-    list: "/api/roles",
-    detail: (id: string) => `/api/roles/${id}`,
+    list: "/roles",
+    detail: (id: string) => `/roles/${id}`,
   },
   adminRoles: {
-    list: "/api/admin/roles",
-    detail: (id: string) => `/api/admin/roles/${id}`,
-    fromUrl: "/api/admin/ingest/url",
+    list: "/admin/roles",
+    detail: (id: string) => `/admin/roles/${id}`,
+    fromUrl: "/admin/ingest/url",
   },
   ingest: {
-    sources: "/api/admin/ingest/sources",
-    source: (id: string) => `/api/admin/ingest/sources/${id}`,
-    run: "/api/admin/ingest/run",
+    sources: "/admin/ingest/sources",
+    source: (id: string) => `/admin/ingest/sources/${id}`,
+    run: "/admin/ingest/run",
+    reclassify: "/admin/ingest/reclassify",
   },
 } as const;
 

@@ -5,15 +5,22 @@
  * Reaching past this barrel (`@/features/auth/services/...`) is a lint-worthy
  * smell — it couples callers to internals you should be free to refactor.
  */
+export { ChangePasswordForm } from "./components/change-password-form";
 export { LoginForm } from "./components/login-form";
-export { PreviewSignIn } from "./components/preview-sign-in";
-export { useForgotPassword, useLogin, useLogout } from "./hooks/use-login";
+export { SetupPasswordForm } from "./components/setup-password-form";
+export { useChangePassword, useLogin, useLogout, useSetupPassword } from "./hooks/use-login";
 export {
-  forgotPasswordSchema,
+  accountBulkSchema,
+  accountCreateSchema,
+  accountPatchSchema,
+  changePasswordSchema,
   loginSchema,
-  resetPasswordSchema,
-  type ForgotPasswordInput,
+  setupPasswordSchema,
+  type AccountBulkInput,
+  type AccountCreateInput,
+  type AccountPatchInput,
+  type ChangePasswordInput,
   type LoginInput,
-  type ResetPasswordInput,
+  type SetupPasswordInput,
 } from "./schemas";
 export type { LoginFormState, PasswordStrength } from "./types";

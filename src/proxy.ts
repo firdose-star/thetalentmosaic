@@ -3,13 +3,7 @@
  * Node runtime; edge is unsupported, and the config flags dropped their
  * `middleware` prefix). Verified against node_modules/next/dist/docs.
  *
- * ── Currently OFF ─────────────────────────────────────────────────────────
- * `NEXT_PUBLIC_AUTH_ENABLED` defaults to `false`, so every request passes
- * through untouched and all routes are publicly reachable — which is what you
- * want while there is no backend issuing sessions. Set it to `true` and the
- * gate below starts enforcing, together with `<AuthGate>`. No code changes.
- *
- * ── What it does when ON ──────────────────────────────────────────────────
+ * ── What it does ─────────────────────────────────────────────────────────
  * ⚠️ An OPTIMISTIC gate, not a security boundary.
  *
  * It cannot see the access token — that lives in browser memory. All it can
@@ -26,11 +20,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { PUBLIC_ROUTES, REDIRECT_PARAM, ROUTES } from "@/lib/constants";
 
 const SESSION_COOKIE = process.env.SESSION_COOKIE_NAME ?? "refresh_token";
-const AUTH_ENABLED = process.env.NEXT_PUBLIC_AUTH_ENABLED === "true";
 
 export function proxy(request: NextRequest) {
-  if (!AUTH_ENABLED) return NextResponse.next();
-
   const { pathname } = request.nextUrl;
   const hasSession = request.cookies.has(SESSION_COOKIE);
 

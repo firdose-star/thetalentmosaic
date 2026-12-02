@@ -50,10 +50,11 @@ npm ci                        # `ci` not `install` — you get the verified tree
 npm run dev                   # → http://localhost:3000
 ```
 
-**It runs with no backend and no database.** `NEXT_PUBLIC_AUTH_ENABLED` defaults to
-`false`, which signs you in as a preview user so the whole admin UI is browsable
-immediately. Set it to `true` the moment you have a real API — the gate code in
-`proxy.ts` and `<AuthGate>` is already written and wired.
+**Sign-in is real and always on** — accounts live in MongoDB (`users`, `sessions`).
+It needs `MONGODB_URI`, `MONGODB_DB` and `AUTH_JWT_SECRET` (locally and on Vercel);
+`/api/health` reports `"auth": "ready"` when they are set. Admins add accounts under
+Admin → User Access and share each person's one-time setup link by hand — no email
+is sent. Every Route Handler checks the caller with `getCaller` (src/app/api/_lib/session.ts).
 
 **Environment files are read at startup.** If you edit `.env.local`, restart the dev
 server — a value that "isn't picked up" is almost always this.
@@ -69,8 +70,8 @@ server — a value that "isn't picked up" is almost always this.
 /profile             profile and settings
 /admin               Admin Overview; /admin/{members,approvals,data,automations,access,logs}
 /api/health          liveness + backend reachability
-/api/auth/session    login → first-party refresh cookie
-/api/proxy/[...path] opt-in transparent passthrough
+/api/auth/*         login · refresh · me · logout · setup-password · change-password
+/api/admin/users     accounts (admins only)
 /api/roles[/id]      Opportunities job feed — approved roles (MongoDB)
 /api/admin/roles     Listing management queue; /api/admin/ingest/{url,sources,run}
 /api/ingest/{run,expire}  cron (vercel.json), Bearer CRON_SECRET
@@ -203,8 +204,8 @@ Do not create top-level `controllers/`, `services/` or `types/` folders.
 
 - **`NEXT_PUBLIC_*` is inlined at build time.** Changing one in a hosting dashboard does
   nothing until you redeploy. If production calls `localhost`, this is why.
-- **`NEXT_PUBLIC_AUTH_ENABLED=false` means every route is publicly reachable** and you are
-  signed in as a preview user. Do not ship to real users in that state.
+- **Rotating `AUTH_JWT_SECRET` signs everyone out.** Sessions survive (they're in
+  MongoDB) but every access token stops verifying until the silent refresh issues a new one.
 - **No trailing slash on `NEXT_PUBLIC_API_BASE_URL`** — one double-slashes every path.
 - **`src/lib/db/` is excluded from typecheck** in `tsconfig.json`; three activation steps
   are at the top of that file.

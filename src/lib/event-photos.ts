@@ -1,7 +1,12 @@
 /**
  * Event photos, served by this app from the Google Drive links on each event
  * (see src/lib/drive). Same-origin Route Handlers, like community-data.ts.
+ * Image URLs stay plain links (an <img> can't send a token); the album, saves
+ * and uploads go through the API client, signed in.
  */
+import { api } from "@/lib/api/client";
+import { ENDPOINTS, toQueryString } from "@/lib/api/endpoints";
+
 export interface EventAlbum {
   hero: string | null;
   /** The photos members see: all of the event's, best first, or the admin's own list. */
@@ -25,33 +30,17 @@ export type PhotoSize = "thumb" | "large";
 export const photoUrl = (id: string, size: PhotoSize = "thumb") => `/api/drive/image/${id}?size=${size}`;
 
 export async function loadEventAlbum(links: { moments?: string; photos?: string; event: string }): Promise<EventAlbum> {
-  const query = new URLSearchParams();
-  if (links.moments) query.set("moments", links.moments);
-  if (links.photos) query.set("photos", links.photos);
-  query.set("event", links.event);
-  const response = await fetch(`/api/drive/album?${query}`, { cache: "no-store" });
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-    throw new Error(body?.error?.message ?? "Couldn't load the photos");
-  }
-  return (await response.json()) as EventAlbum;
+  return api.get<EventAlbum>(`${ENDPOINTS.photos.album}${toQueryString(links)}`, { cache: "no-store" });
 }
 
+/** Admin only. */
 export async function saveEventHighlights(albumKey: string, ids: string[], hidden?: string[]) {
-  const response = await fetch("/api/drive/highlights", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ albumKey, ids, hidden }),
-  });
-  if (!response.ok) throw new Error("Couldn't save the photos");
+  await api.put(ENDPOINTS.photos.highlights, { albumKey, ids, hidden });
 }
 
 /** Admin: upload photos from this computer; returns the new photo ids. */
 export async function uploadEventPhotos(files: File[]): Promise<{ ids: string[]; rejected: string[] }> {
   const form = new FormData();
   for (const file of files) form.append("photos", file);
-  const response = await fetch("/api/drive/upload", { method: "POST", body: form });
-  const body = (await response.json().catch(() => null)) as { data?: { ids: string[]; rejected: string[] }; error?: { message?: string } } | null;
-  if (!response.ok || !body?.data) throw new Error(body?.error?.message ?? "Couldn't upload the photos");
-  return body.data;
+  return api.post<{ ids: string[]; rejected: string[] }>(ENDPOINTS.photos.upload, form, { timeoutMs: 120_000 });
 }

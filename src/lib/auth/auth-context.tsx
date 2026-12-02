@@ -29,13 +29,6 @@ import { api, refreshAccessToken } from "@/lib/api/client";
 import { ENDPOINTS } from "@/lib/api/endpoints";
 import { isApiError } from "@/lib/api/http-error";
 import { clearAuth, setAccessToken } from "@/lib/auth/token-store";
-import {
-  PREVIEW_USERS,
-  readPreviewRole,
-  writePreviewRole,
-  type PreviewRole,
-} from "@/lib/auth/preview-user";
-import { env } from "@/lib/config/env";
 import type { AuthSession, CurrentUser } from "@/types/models";
 
 export interface AuthContextValue {
@@ -47,11 +40,8 @@ export interface AuthContextValue {
   logout: () => Promise<void>;
   /** Re-read `/auth/me`, e.g. after the user edits their own profile. */
   refreshUser: () => Promise<void>;
-  /**
-   * Sign in as a preview member or admin. Only works while
-   * `NEXT_PUBLIC_AUTH_ENABLED=false` — the login screen's prototype buttons.
-   */
-  enterPreview: (role: PreviewRole) => void;
+  /** Adopt a session the server just issued (setting up or changing a password). */
+  startSession: (session: AuthSession) => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
@@ -65,21 +55,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Restore the session once, on mount.
   useEffect(() => {
     let cancelled = false;
-
-    // With the gate off, restore whichever preview role was picked on the
-    // login screen. Deferred a tick so state is never set synchronously in the
-    // effect, and so server and first client render agree (both signed out).
-    if (!env.NEXT_PUBLIC_AUTH_ENABLED) {
-      void Promise.resolve().then(() => {
-        if (cancelled) return;
-        const role = readPreviewRole();
-        setUser(role ? PREVIEW_USERS[role] : null);
-        setIsLoading(false);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
 
     (async () => {
       try {
@@ -118,12 +93,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback<AuthContextValue["logout"]>(async () => {
-    if (!env.NEXT_PUBLIC_AUTH_ENABLED) {
-      writePreviewRole(null);
-      setUser(null); // lets you see the signed-out UI without a backend
-      queryClient.clear();
-      return;
-    }
     try {
       await api.post(ENDPOINTS.auth.logout);
     } catch {
@@ -140,15 +109,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(me);
   }, []);
 
-  const enterPreview = useCallback<AuthContextValue["enterPreview"]>(
-    (role) => {
-      if (env.NEXT_PUBLIC_AUTH_ENABLED) return;
-      writePreviewRole(role);
-      queryClient.clear();
-      setUser(PREVIEW_USERS[role]);
-    },
-    [queryClient],
-  );
+  const startSession = useCallback<AuthContextValue["startSession"]>((session) => {
+    setAccessToken(session.accessToken, session.expiresIn);
+    setUser(session.user);
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -158,9 +122,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       refreshUser,
-      enterPreview,
+      startSession,
     }),
-    [user, isLoading, login, logout, refreshUser, enterPreview],
+    [user, isLoading, login, logout, refreshUser, startSession],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

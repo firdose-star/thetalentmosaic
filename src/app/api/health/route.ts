@@ -1,19 +1,17 @@
 /**
  * GET /api/health
  *
- * Liveness for this Next app plus reachability of the upstream backend.
- * Used by the landing page's `<BackendStatus />`, and a sensible target for a
- * load-balancer or uptime check.
+ * Liveness for this app plus reachability of its database. Always 200: the
+ * app IS up; the payload reports MongoDB separately, so a database blip
+ * doesn't make an uptime check kill the app.
  *
- * Why a Route Handler instead of pinging the backend from the browser:
- *  - no CORS preflight against the API,
- *  - the internal API hostname stays server-side,
- *  - one URL to health-check regardless of where the API lives.
+ * `build` says which commit is live — open /api/health after a push to
+ * confirm Vercel published it. `auth` says whether sign-in can work here
+ * (the database and AUTH_JWT_SECRET are both configured).
  */
-import { backendFetch } from "@/app/api/_lib/backend";
 import { ok } from "@/app/api/_lib/api-response";
-import { ENDPOINTS } from "@/lib/api/endpoints";
 import { getServerEnv } from "@/lib/config/env";
+import { pingDb } from "@/lib/db/mongodb/connect";
 
 // Health must never be cached or prerendered.
 export const dynamic = "force-dynamic";
@@ -21,24 +19,14 @@ export const revalidate = 0;
 
 export async function GET() {
   const startedAt = performance.now();
-  let backend: "ok" | "down" = "down";
-
-  try {
-    const response = await backendFetch(ENDPOINTS.health, { timeoutMs: 3_000 });
-    backend = response.ok ? "ok" : "down";
-  } catch {
-    backend = "down";
-  }
-
+  const { MONGODB_URI, AUTH_JWT_SECRET, VERCEL_GIT_COMMIT_SHA, VERCEL_ENV } = getServerEnv();
+  const database: "ok" | "down" | "not_configured" = !MONGODB_URI ? "not_configured" : (await pingDb()) ? "ok" : "down";
   const latencyMs = Math.round(performance.now() - startedAt);
-  // Which commit is live — open /api/health after a push to confirm Vercel published it.
-  const { VERCEL_GIT_COMMIT_SHA, VERCEL_ENV } = getServerEnv();
 
-  // Always 200: the frontend IS up. The payload reports the backend separately,
-  // so a degraded API doesn't make this app look dead to an orchestrator.
   return ok({
-    status: backend === "ok" ? "ok" : "degraded",
-    services: { frontend: "ok" as const, backend },
+    status: database === "ok" ? "ok" : "degraded",
+    services: { frontend: "ok" as const, database },
+    auth: database === "ok" && AUTH_JWT_SECRET ? "ready" : "not_configured",
     latencyMs,
     build: { commit: VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local", environment: VERCEL_ENV ?? "local" },
     timestamp: new Date().toISOString(),
