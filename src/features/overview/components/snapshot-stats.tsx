@@ -66,9 +66,9 @@ export function SnapshotStats({ summary }: { summary: OverviewSummary }) {
                 <Icon className="size-5" aria-hidden />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-xs text-muted-foreground">{label}</p>
+                <p className="text-xs leading-snug text-muted-foreground">{label}</p>
                 <p className="text-2xl leading-tight font-semibold tabular-nums">{value}</p>
-                <p className="truncate text-xs text-muted-foreground">{hint}</p>
+                <p className="text-xs leading-snug text-muted-foreground">{hint}</p>
               </div>
             </Card>
           </Link>

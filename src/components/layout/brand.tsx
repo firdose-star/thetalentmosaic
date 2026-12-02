@@ -161,7 +161,7 @@ export function BuiltByMesa({ className }: { className?: string }) {
         rel="noopener noreferrer"
         className="rounded-sm outline-none transition-opacity hover:opacity-80 focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        <MesaLogo className="h-10" />
+        <MesaLogo className="h-7" />
       </a>
     </p>
   );
