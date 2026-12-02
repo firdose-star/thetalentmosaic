@@ -13,6 +13,7 @@
 import { backendFetch } from "@/app/api/_lib/backend";
 import { ok } from "@/app/api/_lib/api-response";
 import { ENDPOINTS } from "@/lib/api/endpoints";
+import { getServerEnv } from "@/lib/config/env";
 
 // Health must never be cached or prerendered.
 export const dynamic = "force-dynamic";
@@ -30,6 +31,8 @@ export async function GET() {
   }
 
   const latencyMs = Math.round(performance.now() - startedAt);
+  // Which commit is live — open /api/health after a push to confirm Vercel published it.
+  const { VERCEL_GIT_COMMIT_SHA, VERCEL_ENV } = getServerEnv();
 
   // Always 200: the frontend IS up. The payload reports the backend separately,
   // so a degraded API doesn't make this app look dead to an orchestrator.
@@ -37,6 +40,7 @@ export async function GET() {
     status: backend === "ok" ? "ok" : "degraded",
     services: { frontend: "ok" as const, backend },
     latencyMs,
+    build: { commit: VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local", environment: VERCEL_ENV ?? "local" },
     timestamp: new Date().toISOString(),
   });
 }

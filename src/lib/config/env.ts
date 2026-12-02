@@ -94,6 +94,10 @@ const serverSchema = z.object({
   ROLES_CONTACTS_REQUIRE_AUTH: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
   /** true → anyone may list approved roles (still without contact details). */
   ROLES_PUBLIC_LIST: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+
+  /** Set by Vercel on every deployment — which commit is live. Absent locally. */
+  VERCEL_GIT_COMMIT_SHA: z.string().optional(),
+  VERCEL_ENV: z.string().optional(),
 });
 
 let cachedServerEnv: z.infer<typeof serverSchema> | null = null;
@@ -120,6 +124,8 @@ export function getServerEnv() {
     CRON_SECRET: process.env.CRON_SECRET,
     ROLES_CONTACTS_REQUIRE_AUTH: process.env.ROLES_CONTACTS_REQUIRE_AUTH,
     ROLES_PUBLIC_LIST: process.env.ROLES_PUBLIC_LIST,
+    VERCEL_GIT_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA,
+    VERCEL_ENV: process.env.VERCEL_ENV,
   });
 
   if (!parsed.success) {
