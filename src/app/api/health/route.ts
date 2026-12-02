@@ -19,7 +19,7 @@ export const revalidate = 0;
 
 export async function GET() {
   const startedAt = performance.now();
-  const { MONGODB_URI, AUTH_JWT_SECRET, VERCEL_GIT_COMMIT_SHA, VERCEL_ENV } = getServerEnv();
+  const { MONGODB_URI, MONGODB_DB, AUTH_JWT_SECRET, VERCEL_GIT_COMMIT_SHA, VERCEL_ENV } = getServerEnv();
   const database: "ok" | "down" | "not_configured" = !MONGODB_URI ? "not_configured" : (await pingDb()) ? "ok" : "down";
   const latencyMs = Math.round(performance.now() - startedAt);
 
@@ -27,6 +27,12 @@ export async function GET() {
     status: database === "ok" ? "ok" : "degraded",
     services: { frontend: "ok" as const, database },
     auth: database === "ok" && AUTH_JWT_SECRET ? "ready" : "not_configured",
+    // Which required settings this deployment can see — names only, never values.
+    config: {
+      MONGODB_URI: Boolean(MONGODB_URI),
+      MONGODB_DB: Boolean(MONGODB_DB),
+      AUTH_JWT_SECRET: Boolean(AUTH_JWT_SECRET),
+    },
     latencyMs,
     build: { commit: VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local", environment: VERCEL_ENV ?? "local" },
     timestamp: new Date().toISOString(),
